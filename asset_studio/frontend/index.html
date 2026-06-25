@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asset Studio — スプライト量産オーケストレーション</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Asset Studio</h1>
+      <div class="sub">規格＋同一性ロックを軸にした、2Dスプライト量産オーケストレーション</div>
+    </div>
+    <div class="proj">
+      <select id="projectSelect"></select>
+      <input id="newProjectName" placeholder="新規プロジェクト名" />
+      <button class="btn ghost sm" id="createProjectBtn">作成</button>
+    </div>
+  </header>
+
+  <nav id="tabs">
+    <button data-tab="project" class="active">0. プロジェクト/規格</button>
+    <button data-tab="style">1. スタイル</button>
+    <button data-tab="char">2.5 キャラ同一性</button>
+    <button data-tab="equip">装備スロット</button>
+    <button data-tab="generate">4-7. 生成 & レビュー</button>
+    <button data-tab="export">8. エクスポート</button>
+  </nav>
+
+  <main>
+    <!-- PROJECT / SPECS -->
+    <section class="tab active" id="tab-project">
+      <h2>基盤規格（ステップ0〜3）</h2>
+      <p class="hint">最初に固定する土台。解像度・命名・アンカー/リグ・レイヤー順序・装備スロット・武器カテゴリ。
+        ここが全工程を縛る背骨です。プロジェクト作成時に既定値が入ります。</p>
+      <div class="card" id="specCard"><div class="empty">プロジェクトを作成/選択してください</div></div>
+    </section>
+
+    <!-- STYLE -->
+    <section class="tab" id="tab-style">
+      <h2>アートスタイル定義 & FIX（ステップ1）</h2>
+      <p class="hint">パレット・線・陰影をスタイルとして固定。FIXすると以降の生成の整形基準になります。
+        （スタイル＝絵柄の統一。次タブの同一性＝“このキャラ本人”の維持。別物です。）</p>
+      <div class="card" id="styleCard"><div class="empty">—</div></div>
+    </section>
+
+    <!-- CHARACTER IDENTITY -->
+    <section class="tab" id="tab-char">
+      <h2>キャラ同一性ロック（ステップ2.5・心臓）</h2>
+      <p class="hint">正面1枚を「正典」として固定。アップロードすると決定論的な identity descriptor（seed＋主要色）を抽出し、
+        以降の全方向・全フレーム生成がこの seed に条件づけられます。これが「8方向目で別人になる」のを防ぐ核です。</p>
+      <div class="card">
+        <div class="row">
+          <div class="field"><label>キャラ名</label><input id="charName" placeholder="例: アリア" /></div>
+          <button class="btn" id="createCharBtn" style="align-self:flex-end">キャラ追加</button>
+        </div>
+      </div>
+      <div id="charList"></div>
+    </section>
+
+    <!-- EQUIPMENT -->
+    <section class="tab" id="tab-equip">
+      <h2>装備スロット（ステップ2・着回しの背骨）</h2>
+      <p class="hint">スロット座標が規格化されているから、装備が全キャラに着回せます。武器スロットは武器カテゴリと紐づきます。</p>
+      <div class="card">
+        <div class="row">
+          <div class="field"><label>スロット</label><select id="equipSlot"></select></div>
+          <div class="field"><label>名前</label><input id="equipName" placeholder="例: 鋼の剣" /></div>
+          <div class="field" id="equipCatField"><label>武器カテゴリ</label><select id="equipCat"></select></div>
+          <div class="field"><label>色</label><input type="color" id="equipColor" value="#c0c0d0" /></div>
+          <button class="btn" id="createEquipBtn" style="align-self:flex-end">装備追加</button>
+        </div>
+      </div>
+      <div class="card" id="equipList"><div class="empty">—</div></div>
+    </section>
+
+    <!-- GENERATE -->
+    <section class="tab" id="tab-generate">
+      <h2>生成 & 人間レビュー（ステップ4〜7）</h2>
+      <p class="hint">生成器はアダプタで差し替え可能（Mock=決定論的/OpenAI API/サブスク手渡し）。
+        自動QCは置かず、各フレームは人間が承認/却下します。却下→リトライ履歴も残ります。</p>
+      <div class="card">
+        <div class="row">
+          <div class="field"><label>キャラ</label><select id="genChar"></select></div>
+          <div class="field"><label>生成バックエンド</label><select id="genAdapter"></select></div>
+          <div class="field"><label>武器カテゴリ（ポーズ規格）</label><select id="genWeapon"></select></div>
+          <div class="field"><label>アニメ</label><select id="genAnim"></select></div>
+        </div>
+        <div class="field">
+          <label>装備セット（クリックで選択 / 複数可）</label>
+          <div class="row" id="genEquipPills"><span class="muted">装備なし＝ベース体</span></div>
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+            <input type="checkbox" id="genMirror" checked style="min-width:auto;width:auto" />
+            左右反転で半分だけ生成（5方向→8方向・コスト半減）
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn" id="generateBtn">8方向を生成</button>
+          <button class="btn ghost" id="contactBtn">コンタクトシート確認</button>
+          <span class="muted" id="genAdapterNote"></span>
+        </div>
+        <p class="hint" style="margin:10px 0 0">
+          同一性チェック観点（1つでも崩れたら却下）：種族/体型・顔・模様・パレット・
+          装備の意匠・装備の左右・全体シルエット・輪郭の太さ。
+        </p>
+      </div>
+      <div id="contactWrap"></div>
+      <div id="genResults"></div>
+    </section>
+
+    <!-- EXPORT -->
+    <section class="tab" id="tab-export">
+      <h2>エンジン用エクスポート（ステップ8・出口）</h2>
+      <p class="hint">承認済みフレームのみをパッキング。スプライトシート＋アトラスJSON＋Godot 4 SpriteFrames(.tres)を出力します。</p>
+      <div class="card">
+        <div class="row">
+          <div class="field"><label>キャラ</label><select id="expChar"></select></div>
+          <div class="field">
+            <label>装備セット</label>
+            <div class="row" id="expEquipPills"><span class="muted">装備なし＝ベース体</span></div>
+          </div>
+          <button class="btn" id="exportBtn" style="align-self:flex-end">エクスポート</button>
+        </div>
+      </div>
+      <div class="card" id="exportResult"><div class="empty">—</div></div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

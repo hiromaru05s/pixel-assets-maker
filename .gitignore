@@ -1,0 +1,11 @@
+# Python
+**/.venv/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# runtime data / generated assets (regenerated at runtime)
+asset_studio/data/
+
+# OS
+.DS_Store

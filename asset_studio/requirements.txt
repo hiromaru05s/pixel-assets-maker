@@ -1,0 +1,9 @@
+# Lower-bounded (not pinned) so pip picks versions that ship prebuilt wheels for
+# whatever Python you run — avoids source-compiling pydantic-core / pillow.
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pillow>=10.3
+numpy>=1.26
+python-multipart>=0.0.9
+pydantic>=2.6
+openai>=1.55
